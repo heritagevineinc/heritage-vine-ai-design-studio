@@ -23,11 +23,13 @@ change only with designer/admin approval.
 
 | Rule | Current value | Status |
 |---|---|---|
-| Corner ownership | Back and front walls run corner to corner; side walls stop short by the rack depth (butt joint) | [PLACEHOLDER] |
-| Corner treatment | No corner units modeled; every racked corner flagged `CORNER_PLACEHOLDER` | [PLACEHOLDER] |
-| Racking setback at door openings | 2" each side of the opening | [PLACEHOLDER] |
-| Inward door swing zone | Door width x door width in front of the opening must be clear of racking (`DOOR_SWING` error) | [PLACEHOLDER] |
-| Minimum clear floor between facing racks | 36" (warning below 36", error below 24") | [PLACEHOLDER] |
+| Corner treatment | Curved corner rack or dead space, chosen per corner by the designer. Default dead space | **Confirmed by Heritage 2026-12-05** |
+| Dead-space geometry | Back and front walls run corner to corner; side walls butt against them | [PLACEHOLDER] |
+| Curved corner unit size | No Heritage size on file. Designer must enter the leg length; the engine refuses to guess | Unknown |
+| Curved corner capacity | Unknown, not counted in bottle totals | Unknown |
+| Racking setback at door openings | 2" each side of the opening | **Confirmed by Heritage 2026-12-05** |
+| Inward door swing | Racking may not sit in the door's swing arc. With the hinge side known, the true arc is checked; units in the far corner of the swing square are allowed. Hinge unknown = whole square checked | Engine behavior (a door leaf sweeps full height, so short units under the swing don't work) |
+| Minimum clear floor between facing racks | 30" (error below) | **Confirmed by Heritage 2026-12-05** |
 | Feature wall | One center display on the feature wall's longest run; other runs plain storage | [PLACEHOLDER] |
 | Feature that won't fit | Falls back to plain storage with `FEATURE_DROPPED` warning | Engine behavior |
 | Run too short for any storage part | Left open, `UNUSABLE_RUN` warning, needs custom design | Engine behavior |

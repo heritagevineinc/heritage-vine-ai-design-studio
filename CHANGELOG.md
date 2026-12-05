@@ -10,7 +10,10 @@
   same refusal of proprietary library files (D-004).
 - Plan-view SVG with door swing zones. `poc_room.py` added to CI.
 - Fix: the wall solver no longer returns a "design" made of only fillers on very short walls.
-- All corner, door and aisle values are [PLACEHOLDER] (DESIGN_RULES.md).
+- Heritage confirmed: 2" doorway setback, 30" minimum aisle, corners are curved racks or dead space per corner.
+- Per-corner treatment (`dead_space` | `curved`). Curved corners need a leg length from the designer; the
+  unit is a placeholder box with unknown capacity.
+- Door hinge side: when known, the true swing arc is checked instead of the full square.
 
 ## 0.1.0 - 2026-12-05 (Phase 1 proof of concept)
 - Unit parser: feet/inches/fractions/metric to inches; ft-in formatter.

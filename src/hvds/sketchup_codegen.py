@@ -174,6 +174,9 @@ def generate_room(cat: Catalog, room_design, room_name: str = "Room_A", backend:
     mats = {role: _shade(base, d) for role, d in ROLE_SHADE.items()}
     boxes = [(r["wall"], r["name"], r["role"], *(round(r[k], 6) for k in ("x", "y", "z", "dx", "dy", "dz")))
              for r in room_boxes(room_design)]
+    boxes += [("corners", c["name"], "corner", *(round(c[k], 6) for k in ("x", "y", "z", "dx", "dy", "dz")))
+              for c in room_design.corner_units]
+    mats["corner"] = _shade(base, 25)
     doors = [(side, d.offset, d.width, d.height) for side in SIDES for d in b.walls[side].doors]
     lines = [
         f"ROOM = {room_name!r}",

@@ -44,7 +44,10 @@ for tag, label, ch in [
         ("R1", "Make the front wall glass (no racking)", dict(walls=walls(front_racked=False))),
         ("R2", "Room is 14 ft wide instead of 12", dict(width=168, walls=walls(front_racked=False, door_offset=66))),
         ("R3", "Use a 30 in door", dict(walls=walls(front_racked=False, door_offset=69, door_w=30))),
-        ("R4", "Switch to white oak", dict(material="white_oak"))]:
+        ("R4", "Switch to white oak", dict(material="white_oak")),
+        # 24" leg is a stand-in: no Heritage curved-corner size on file yet.
+        ("R5", "Curved racks in both back corners (24 in legs, stand-in size)",
+         dict(corners={"back_left": "curved", "back_right": "curved"}, curved_corner_leg=24.0))]:
     rev, imp = s.edit(label, **ch)
     dump(tag, rev); log.append((tag, label, imp))
 s.save(OUT / "session.json")

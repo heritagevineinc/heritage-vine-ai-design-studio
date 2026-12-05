@@ -37,7 +37,7 @@ def test_frames_map_wall_ends_to_correct_corners():
 def test_four_wall_room_is_clean(cat):
     d = solve_room(cat, four_walls())
     assert not errors(d), errors(d)
-    assert "CORNER_PLACEHOLDER" in codes(d)
+    assert "CORNER_DEAD_SPACE" in codes(d) and "CORNER_PLACEHOLDER" not in codes(d)
     assert {r.wall for r in d.runs} == {"back", "left", "right", "front"}
     assert [r for r in d.runs if r.has_feature][0].wall == "back"
 
@@ -83,10 +83,10 @@ def test_door_swing_into_racking_is_an_error(cat):
     assert "DOOR_SWING" not in codes(solve_room(cat, b))
 
 
-def test_aisle_severity_levels(cat):
-    warn = solve_room(cat, four_walls(w=60, front_doors=[]))
-    err = solve_room(cat, four_walls(w=48, front_doors=[]))
-    assert [i.severity for i in warn.issues if i.code == "AISLE"] == ["warning"]
+def test_aisle_minimum_is_30(cat):
+    # 60" wide room, racks both sides: 60 - 27 = 33" clear -> ok at 30" minimum
+    assert "AISLE" not in codes(solve_room(cat, four_walls(w=60, front_doors=[])))
+    err = solve_room(cat, four_walls(w=56, front_doors=[]))     # 29" clear
     assert [i.severity for i in err.issues if i.code == "AISLE"] == ["error"]
 
 
@@ -174,3 +174,68 @@ def test_room_boxes_led_inside_rack_depth(cat):
     d = solve_room(cat, four_walls())
     for r in room_boxes(d):
         assert r["dx"] > 0 and r["dy"] > 0
+
+
+def curved(b, corners, leg=24.0):
+    b.corners.update({c: "curved" for c in corners})
+    b.curved_corner_leg = leg
+    return b
+
+
+def test_curved_corner_needs_a_size(cat):
+    b = four_walls()
+    b.corners["back_left"] = "curved"
+    with pytest.raises(LayoutError, match="leg length"):
+        solve_room(cat, b)
+    with pytest.raises(LayoutError, match="less than the rack depth"):
+        solve_room(cat, curved(four_walls(), ["back_left"], leg=10))
+
+
+def test_curved_corner_insets_both_walls(cat):
+    d = solve_room(cat, curved(four_walls(), ["back_left", "back_right"]))
+    back = [r for r in d.runs if r.wall == "back"][0]
+    left = [r for r in d.runs if r.wall == "left"][0]
+    right = [r for r in d.runs if r.wall == "right"][0]
+    assert back.start == pytest.approx(24) and back.length == pytest.approx(144 - 48)
+    assert left.start + left.length == pytest.approx(120 - 24)      # stops at the curved unit
+    assert right.start == pytest.approx(24)                          # right wall starts at back corner
+    assert len(d.corner_units) == 2 and "CORNER_PLACEHOLDER" in codes(d)
+    assert not errors(d), errors(d)
+
+
+def test_curved_corner_ignored_when_wall_not_racked(cat):
+    b = curved(four_walls(), ["front_left"])
+    b.walls["front"].racked = False
+    d = solve_room(cat, b)
+    assert not d.corner_units and "CORNER_IGNORED" in codes(d)
+
+
+def test_corner_settings_survive_save_load(cat, tmp_path):
+    s = DesignSession(cat)
+    s.start(curved(four_walls(), ["back_right"]))
+    s.save(tmp_path / "r.json")
+    s2 = DesignSession.load(cat, tmp_path / "r.json")
+    assert s2.current.brief.corners["back_right"] == "curved" and len(s2.current.design.corner_units) == 1
+
+
+def test_curved_corner_in_codegen_and_plan(cat):
+    d = solve_room(cat, curved(four_walls(), ["back_left"]))
+    assert "'corner:back_left', 'corner'" in generate_room(cat, d)
+    assert "CURVED" in plan_svg(cat, d)
+
+
+def test_hinge_side_uses_true_arc(cat):
+    # Rack sits in the swing square but outside the arc (far corner from the hinge).
+    from hvds.room import _swing_hits
+    sw = (0, 36, 0, 36)
+    rack_far_corner = (30, 36, 30, 36)
+    assert _swing_hits(sw, None, 36, rack_far_corner)                  # unknown hinge: blocked
+    assert not _swing_hits(sw, (0, 0), 36, rack_far_corner)             # arc misses the far corner
+    assert _swing_hits(sw, (0, 0), 36, (0, 6, 0, 6))                    # near the hinge: blocked
+
+
+def test_door_swing_message_mentions_unknown_hinge(cat):
+    b = RoomBrief(width=144, depth=120, height=108, door_clearance=0,
+                  walls={"back": WallSpec(), "left": WallSpec(doors=[Door(offset=90, width=30)])})
+    msg = [i.message for i in solve_room(cat, b).issues if i.code == "DOOR_SWING"][0]
+    assert "hinge side unknown" in msg

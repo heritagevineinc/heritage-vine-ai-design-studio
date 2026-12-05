@@ -145,6 +145,11 @@ def plan_svg(cat: Catalog, room_design, title: str = "Floor Plan") -> str:
             continue
         o.append(f'<rect x="{X(r["x"]):.2f}" y="{Y(r["y"] + r["dy"]):.2f}" width="{r["dx"]*s:.2f}" '
                  f'height="{r["dy"]*s:.2f}" fill="{_FILL.get(r["role"], "#ccc")}" stroke="#3b2e22" stroke-width="0.8"/>')
+    for c in room_design.corner_units:
+        o.append(f'<rect x="{X(c["x"]):.2f}" y="{Y(c["y"] + c["dy"]):.2f}" width="{c["dx"]*s:.2f}" '
+                 f'height="{c["dy"]*s:.2f}" fill="#efe2cc" stroke="#3b2e22" stroke-dasharray="4 3"/>')
+        o.append(f'<text x="{X(c["x"] + c["dx"]/2):.1f}" y="{Y(c["y"] + c["dy"]/2):.1f}" font-size="10" '
+                 'text-anchor="middle">CURVED</text>')
     # overall dimensions
     o.append(f'<text x="{X(b.width/2)}" y="{Y(b.depth + T) - 12}" font-size="14" text-anchor="middle">'
              f'{escape(fmt_in(b.width))} (back wall)</text>')

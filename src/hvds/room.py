@@ -23,6 +23,12 @@ from .layout import OBJECTIVES, Issue, LayoutError, Placement, WallBrief, WallDe
 from .units import EPS, fmt_in
 
 SIDES = ("back", "left", "right", "front")
+CORNERS = ("back_left", "back_right", "front_left", "front_right")
+# (corner at local x=0, corner at local x=end) for each wall, facing it from inside
+WALL_ENDS = {"back": ("back_left", "back_right"), "right": ("back_right", "front_right"),
+             "front": ("front_right", "front_left"), "left": ("front_left", "back_left")}
+CORNER_WALLS = {"back_left": ("back", "left"), "back_right": ("back", "right"),
+                "front_left": ("front", "left"), "front_right": ("front", "right")}
 
 
 @dataclass
@@ -31,6 +37,7 @@ class Door:
     width: float = 36.0
     height: float = 80.0
     swing: str = "in"        # "in" | "out" | "slider"
+    hinge: str | None = None  # "left" | "right" seen from inside facing the door wall; None = unknown
 
 
 @dataclass
@@ -53,8 +60,11 @@ class RoomBrief:
     min_center_width: float = 0.0
     led: bool = True
     objective: str = "balanced"
-    door_clearance: float = 2.0      # [PLACEHOLDER] racking setback each side of a door opening
-    min_aisle: float = 36.0          # [PLACEHOLDER] clear floor between facing racks
+    door_clearance: float = 2.0      # Heritage confirmed 2026-12-05: racking setback each side of a doorway
+    min_aisle: float = 30.0          # Heritage confirmed 2026-12-05: minimum clear floor between facing racks
+    # Corner treatment, chosen per corner by the designer (Heritage: "curved racks or dead space, depends").
+    corners: dict[str, str] = field(default_factory=dict)   # corner -> "dead_space" | "curved"
+    curved_corner_leg: float | None = None   # how far a curved corner unit runs along each wall; no default (unknown)
 
     def __post_init__(self):
         # Accept plain dicts (from JSON) as well as dataclasses.
@@ -67,6 +77,7 @@ class RoomBrief:
         for s in SIDES:
             fixed.setdefault(s, WallSpec(racked=False))
         self.walls = fixed
+        self.corners = {c: self.corners.get(c, "dead_space") for c in CORNERS}
 
     def wall_length(self, side: str) -> float:
         return self.width if side in ("back", "front") else self.depth
@@ -87,6 +98,7 @@ class RoomDesign:
     brief: RoomBrief
     rack_depth: float
     runs: list[Run] = field(default_factory=list)
+    corner_units: list[dict] = field(default_factory=list)   # curved corner placeholders, room coords
     issues: list[Issue] = field(default_factory=list)
     summary: str = ""
 
@@ -160,15 +172,37 @@ def room_boxes(design: RoomDesign) -> list[dict]:
 
 
 def footprints(design: RoomDesign) -> list[tuple[str, tuple[float, float, float, float]]]:
-    """Plan-view footprints (room coords) of every solid placement."""
-    return [(r["name"], (r["x"], r["x"] + r["dx"], r["y"], r["y"] + r["dy"]))
-            for r in room_boxes(design) if r["role"] != "lighting"]
+    """Plan-view footprints (room coords) of every solid placement, curved corner units included."""
+    out = [(r["name"], (r["x"], r["x"] + r["dx"], r["y"], r["y"] + r["dy"]))
+           for r in room_boxes(design) if r["role"] != "lighting"]
+    out += [(c["name"], (c["x"], c["x"] + c["dx"], c["y"], c["y"] + c["dy"])) for c in design.corner_units]
+    return out
 
 
 def door_swing_rect(design: RoomDesign, side: str, door: Door):
     frames = wall_frames(design.brief.width, design.brief.depth, design.rack_depth)
     d = design.rack_depth
     return _rect_to_room(frames[side], door.offset, door.offset + door.width, d - door.width, d)
+
+
+def door_hinge_point(design: RoomDesign, side: str, door: Door) -> tuple[float, float] | None:
+    if door.hinge not in ("left", "right"):
+        return None
+    frames = wall_frames(design.brief.width, design.brief.depth, design.rack_depth)
+    hx = door.offset if door.hinge == "left" else door.offset + door.width
+    return _to_room(*frames[side], hx, design.rack_depth)
+
+
+def _swing_hits(sw, hinge, radius, r) -> bool:
+    """Does footprint r intrude on the door's swing? Square if hinge unknown, true arc if known."""
+    if not _overlap(sw, r):
+        return False
+    if hinge is None:
+        return True                      # conservative: whole square
+    x0, x1 = max(sw[0], r[0]), min(sw[1], r[1])
+    y0, y1 = max(sw[2], r[2]), min(sw[3], r[3])
+    cx, cy = min(max(hinge[0], x0), x1), min(max(hinge[1], y0), y1)
+    return (cx - hinge[0]) ** 2 + (cy - hinge[1]) ** 2 < radius ** 2 - EPS
 
 
 # ------------------------------------------------------------------ solver
@@ -180,6 +214,11 @@ def _check_brief(b: RoomBrief) -> None:
         raise LayoutError(f"Unknown feature wall {b.feature_wall!r}")
     if b.objective not in OBJECTIVES:
         raise LayoutError(f"Unknown objective {b.objective!r}")
+    for c, t in b.corners.items():
+        if c not in CORNERS:
+            raise LayoutError(f"Unknown corner {c!r}")
+        if t not in ("dead_space", "curved"):
+            raise LayoutError(f"Corner treatment must be dead_space or curved, got {t!r}")
     for side, w in b.walls.items():
         if side not in SIDES:
             raise LayoutError(f"Unknown wall {side!r}")
@@ -192,18 +231,27 @@ def _check_brief(b: RoomBrief) -> None:
                 raise LayoutError(f"Door on {side} wall is taller than the ceiling")
             if d.swing not in ("in", "out", "slider"):
                 raise LayoutError(f"Door swing must be in/out/slider, got {d.swing!r}")
+            if d.hinge not in (None, "left", "right"):
+                raise LayoutError(f"Door hinge must be left/right, got {d.hinge!r}")
+
+
+def _corner_is_curved(b: RoomBrief, corner: str) -> bool:
+    a, c = CORNER_WALLS[corner]
+    return b.corners[corner] == "curved" and b.walls[a].racked and b.walls[c].racked
+
+
+def _end_inset(b: RoomBrief, side: str, corner: str, dmax: float) -> float:
+    if _corner_is_curved(b, corner):
+        return b.curved_corner_leg
+    # dead space: back/front walls run into the corner, side walls butt against them
+    other = [w for w in CORNER_WALLS[corner] if w != side][0]
+    return dmax if side in ("left", "right") and b.walls[other].racked else 0.0
 
 
 def _free_intervals(b: RoomBrief, side: str, dmax: float) -> list[tuple[float, float]]:
     L = b.wall_length(side)
-    lo, hi = 0.0, L
-    if side in ("left", "right"):
-        back = b.walls["back"].racked
-        front = b.walls["front"].racked
-        # left wall runs front -> back; right wall runs back -> front (facing each from inside)
-        start_owner, end_owner = (front, back) if side == "left" else (back, front)
-        lo += dmax if start_owner else 0.0
-        hi -= dmax if end_owner else 0.0
+    c0, c1 = WALL_ENDS[side]
+    lo, hi = _end_inset(b, side, c0, dmax), L - _end_inset(b, side, c1, dmax)
     blocks = sorted((d.offset - b.door_clearance, d.offset + d.width + b.door_clearance)
                     for d in b.walls[side].doors)
     out, cur = [], lo
@@ -221,6 +269,22 @@ def solve_room(cat: Catalog, b: RoomBrief) -> RoomDesign:
     dmax = max(c.depth for c in cat.find("individual"))
     rd = RoomDesign(brief=b, rack_depth=dmax)
     issues: list[Issue] = []
+    curved = [c for c in CORNERS if _corner_is_curved(b, c)]
+    for c in CORNERS:
+        if b.corners[c] == "curved" and c not in curved:
+            issues.append(Issue("info", "CORNER_IGNORED", f"{c} set to curved but both walls are not racked"))
+    if curved:
+        leg = b.curved_corner_leg
+        if leg is None:
+            raise LayoutError("Curved corner selected: give the corner unit's leg length along each wall "
+                              "(curved_corner_leg). No Heritage size is on file yet.")
+        if leg < dmax - EPS:
+            raise LayoutError(f"Curved corner leg {fmt_in(leg)} is less than the rack depth {fmt_in(dmax)}")
+        for c in curved:
+            x = 0.0 if c.endswith("left") else b.width - leg
+            y = 0.0 if c.startswith("front") else b.depth - leg
+            rd.corner_units.append(dict(name=f"corner:{c}", corner=c, x=x, y=y, dx=leg, dy=leg,
+                                        z=0.0, dz=None))
 
     for side in SIDES:
         w = b.walls[side]
@@ -262,6 +326,9 @@ def solve_room(cat: Catalog, b: RoomBrief) -> RoomDesign:
                                     "component; needs custom design or stays open"))
             rd.runs.append(Run(side, i, s, e - s, has_feature, d))
 
+    top = max((p.z + p.height for p in rd.placements if p.role != "lighting"), default=0.0)
+    for c in rd.corner_units:
+        c["dz"] = top
     _validate_room(cat, rd, issues)
     rd.issues = issues
     rd.summary = describe_room(cat, rd)
@@ -303,24 +370,30 @@ def _validate_room(cat: Catalog, rd: RoomDesign, issues: list[Issue]) -> None:
             if d.swing != "in":
                 continue
             sw = door_swing_rect(rd, side, d)
-            hits = [n for n, r in fps if _overlap(sw, r)]
+            hinge = door_hinge_point(rd, side, d)
+            hits = [n for n, r in fps if _swing_hits(sw, hinge, d.width, r)]
             if hits:
                 issues.append(Issue("error", "DOOR_SWING",
-                                    f"{side} door swing is blocked by {len(hits)} part(s), e.g. {hits[0]}"))
+                                    f"{side} door swing is blocked by {len(hits)} part(s), e.g. {hits[0]}"
+                                    + ("" if hinge else " (hinge side unknown: checked the full swing square)")))
 
     racked = {s: any(r.design for r in rd.runs if r.wall == s) for s in SIDES}
     for a, c, span, label in (("left", "right", b.width, "side-to-side"), ("back", "front", b.depth, "front-to-back")):
         clear = span - rd.rack_depth * (racked[a] + racked[c])
         if clear < b.min_aisle - EPS:
-            issues.append(Issue("error" if clear < 24 else "warning", "AISLE",
+            issues.append(Issue("error", "AISLE",
                                 f"{label} clear floor is {fmt_in(clear)} (minimum {fmt_in(b.min_aisle)})"))
 
-    corners = [("back", "left"), ("back", "right"), ("front", "left"), ("front", "right")]
-    n = sum(1 for a, c in corners if racked[a] and racked[c])
-    if n:
+    dead = [c for c in CORNERS if racked[CORNER_WALLS[c][0]] and racked[CORNER_WALLS[c][1]]
+            and not _corner_is_curved(b, c)]
+    if dead:
+        issues.append(Issue("info", "CORNER_DEAD_SPACE",
+                            f"Dead-space corner(s): {', '.join(dead)}. Confirm per corner, or set curved."))
+    if rd.corner_units:
         issues.append(Issue("warning", "CORNER_PLACEHOLDER",
-                            f"{n} racked corner(s) use a placeholder butt joint; corner racks and dead-space "
-                            "treatment need designer selection"))
+                            f"Curved corner unit(s) at {', '.join(c['corner'] for c in rd.corner_units)} are "
+                            f"placeholder boxes ({fmt_in(b.curved_corner_leg)} legs); component and bottle "
+                            "capacity unknown, not counted"))
 
 
 def describe_room(cat: Catalog, rd: RoomDesign) -> str:
