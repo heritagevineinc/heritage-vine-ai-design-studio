@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+out/
+# Never commit proprietary CAD assets or customer data
+*.skp
+*.skb
+*.skm
+library/
+customer_data/
+*.env
+.env*

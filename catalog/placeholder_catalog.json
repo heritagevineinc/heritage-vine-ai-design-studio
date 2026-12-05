@@ -1,0 +1,390 @@
+{
+ "_WARNING": "PLACEHOLDER DEVELOPMENT CATALOG. These are NOT Heritage Vine products, dimensions, capacities or prices. Replace with data ingested from the real component library.",
+ "components": [
+  {
+   "id": "PH-IND-12",
+   "name": "Placeholder Individual Column 12w",
+   "category": "Wood wine racking/Individual bottle storage",
+   "role": "individual",
+   "width": 12,
+   "height": 84,
+   "depth": 13.5,
+   "capacity": {
+    "standard_750": 56
+   },
+   "style_tags": [
+    "traditional",
+    "contemporary"
+   ],
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   }
+  },
+  {
+   "id": "PH-IND-15",
+   "name": "Placeholder Individual Column 15w",
+   "category": "Wood wine racking/Individual bottle storage",
+   "role": "individual",
+   "width": 15,
+   "height": 84,
+   "depth": 13.5,
+   "capacity": {
+    "standard_750": 70
+   },
+   "style_tags": [
+    "traditional",
+    "contemporary"
+   ],
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   }
+  },
+  {
+   "id": "PH-IND-18",
+   "name": "Placeholder Individual Column 18w",
+   "category": "Wood wine racking/Individual bottle storage",
+   "role": "individual",
+   "width": 18,
+   "height": 84,
+   "depth": 13.5,
+   "capacity": {
+    "standard_750": 84
+   },
+   "style_tags": [
+    "traditional",
+    "contemporary"
+   ],
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   }
+  },
+  {
+   "id": "PH-IND-24",
+   "name": "Placeholder Individual Column 24w",
+   "category": "Wood wine racking/Individual bottle storage",
+   "role": "individual",
+   "width": 24,
+   "height": 84,
+   "depth": 13.5,
+   "capacity": {
+    "standard_750": 112
+   },
+   "style_tags": [
+    "traditional",
+    "contemporary"
+   ],
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   }
+  },
+  {
+   "id": "PH-IND-24-SHORT",
+   "name": "Placeholder Individual Column 24w x 36h (under display)",
+   "category": "Wood wine racking/Individual bottle storage",
+   "role": "individual",
+   "width": 24,
+   "height": 36,
+   "depth": 13.5,
+   "capacity": {
+    "standard_750": 48
+   },
+   "style_tags": [
+    "contemporary"
+   ],
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   }
+  },
+  {
+   "id": "PH-IND-36-SHORT",
+   "name": "Placeholder Individual Column 36w x 36h (under display)",
+   "category": "Wood wine racking/Individual bottle storage",
+   "role": "individual",
+   "width": 36,
+   "height": 36,
+   "depth": 13.5,
+   "capacity": {
+    "standard_750": 72
+   },
+   "style_tags": [
+    "contemporary"
+   ],
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   }
+  },
+  {
+   "id": "PH-IND-48-SHORT",
+   "name": "Placeholder Individual Column 48w x 36h (under display)",
+   "category": "Wood wine racking/Individual bottle storage",
+   "role": "individual",
+   "width": 48,
+   "height": 36,
+   "depth": 13.5,
+   "capacity": {
+    "standard_750": 96
+   },
+   "style_tags": [
+    "contemporary"
+   ],
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   }
+  },
+  {
+   "id": "PH-DISP-36",
+   "name": "Placeholder Horizontal Display Row 36w",
+   "category": "Wood wine racking/Horizontal display rows",
+   "role": "display",
+   "width": 36,
+   "height": 12,
+   "depth": 13.5,
+   "capacity": {
+    "display": 6
+   },
+   "style_tags": [
+    "contemporary",
+    "modern"
+   ],
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   }
+  },
+  {
+   "id": "PH-DISP-48",
+   "name": "Placeholder Horizontal Display Row 48w",
+   "category": "Wood wine racking/Horizontal display rows",
+   "role": "display",
+   "width": 48,
+   "height": 12,
+   "depth": 13.5,
+   "capacity": {
+    "display": 8
+   },
+   "style_tags": [
+    "contemporary",
+    "modern"
+   ],
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   }
+  },
+  {
+   "id": "PH-BULK-36",
+   "name": "Placeholder Diamond Bin 36w x 36h",
+   "category": "Wood wine racking/Diamond bins",
+   "role": "bulk",
+   "width": 36,
+   "height": 36,
+   "depth": 13.5,
+   "capacity": {
+    "bulk_750": 96
+   },
+   "capacity_is_estimate": true,
+   "style_tags": [
+    "traditional"
+   ],
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   }
+  },
+  {
+   "id": "PH-BULK-48",
+   "name": "Placeholder Diamond Bin 48w x 36h",
+   "category": "Wood wine racking/Diamond bins",
+   "role": "bulk",
+   "width": 48,
+   "height": 36,
+   "depth": 13.5,
+   "capacity": {
+    "bulk_750": 128
+   },
+   "capacity_is_estimate": true,
+   "style_tags": [
+    "traditional"
+   ],
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   }
+  },
+  {
+   "id": "PH-FILL",
+   "name": "Placeholder Filler Strip",
+   "category": "Wood wine racking/Fillers",
+   "role": "filler",
+   "width": 3,
+   "height": 84,
+   "depth": 13.5,
+   "resizable": true,
+   "resize_axis": "width",
+   "min_width": 0.75,
+   "max_width": 6,
+   "provenance": {
+    "dims": "placeholder",
+    "limits": "placeholder"
+   }
+  },
+  {
+   "id": "PH-CROWN",
+   "name": "Placeholder Top Trim Band",
+   "category": "Wood wine racking/Crown molding",
+   "role": "top_trim",
+   "width": 12,
+   "height": 4,
+   "depth": 13.5,
+   "provenance": {
+    "dims": "placeholder"
+   }
+  },
+  {
+   "id": "PH-TOE",
+   "name": "Placeholder Toe Kick",
+   "category": "Wood wine racking/Toe kicks",
+   "role": "toe_kick",
+   "width": 12,
+   "height": 4,
+   "depth": 12,
+   "provenance": {
+    "dims": "placeholder"
+   }
+  },
+  {
+   "id": "PH-LED",
+   "name": "Placeholder LED Channel Provision",
+   "category": "Mechanical and electrical/Lighting channels",
+   "role": "lighting",
+   "width": 12,
+   "height": 0.5,
+   "depth": 0.75,
+   "provenance": {
+    "dims": "placeholder"
+   }
+  },
+  {
+   "category": "Wood wine racking/Horizontal display rows",
+   "depth": 13.5,
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   },
+   "id": "PH-DISP-60",
+   "name": "Placeholder Horizontal Display Row 60w",
+   "role": "display",
+   "width": 60,
+   "height": 12,
+   "capacity": {
+    "display": 10
+   },
+   "style_tags": [
+    "contemporary",
+    "modern"
+   ]
+  },
+  {
+   "category": "Wood wine racking/Rectangular bulk bins",
+   "depth": 13.5,
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   },
+   "id": "PH-BULK-60",
+   "name": "Placeholder Rectangular Bin 60w x 36h",
+   "role": "bulk",
+   "width": 60,
+   "height": 36,
+   "capacity": {
+    "bulk_750": 160
+   },
+   "capacity_is_estimate": true,
+   "style_tags": [
+    "contemporary"
+   ]
+  },
+  {
+   "category": "Wood wine racking/Individual bottle storage",
+   "depth": 13.5,
+   "finishes": [
+    "walnut",
+    "white_oak"
+   ],
+   "provenance": {
+    "dims": "placeholder",
+    "capacity": "placeholder"
+   },
+   "id": "PH-IND-60-SHORT",
+   "name": "Placeholder Individual Column 60w x 36h (under display)",
+   "role": "individual",
+   "width": 60,
+   "height": 36,
+   "capacity": {
+    "standard_750": 120
+   },
+   "style_tags": [
+    "contemporary"
+   ]
+  }
+ ]
+}
