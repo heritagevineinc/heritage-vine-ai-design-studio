@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cellar Design Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical showroom tool, calm and exact.
+   IDEA: a cellar spec sheet on a drafting table; change a number, the drawing redraws.
+   PICTURE: the live floor plan, large, with wall elevations underneath.
+   COLOUR and TYPE: white ground, near-black ink, deep wine band, brass accent; Fraunces titles, Inter text.
+   LAYOUT: wine header band; controls column left, drawing and results right; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15110f);--ink:light-dark(#1d1715,#efe8e2);--mute:light-dark(#6b605a,#a99d95);
+--line:light-dark(#e3ddd7,#3a302b);--panel:light-dark(#f7f4f1,#1f1916);--wine:#5e1a2a;--wine2:light-dark(#7a2537,#c4596f);--brass:#a7802f;
+--err:light-dark(#a3271f,#ff8a7d);--warn:light-dark(#8a5a00,#f0c060);--ok:light-dark(#2f6b3a,#8fd19e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+header{background:var(--wine);color:#f6ecee;padding:22px max(4vw,16px)}
+header h1{font-size:clamp(26px,3.4vw,40px)}
+header p{margin:6px 0 0;color:#e5cdd2;font-size:15px;max-width:70ch}
+.tag{display:inline-block;margin-top:10px;background:#00000033;border:1px solid #ffffff40;border-radius:6px;padding:3px 9px;font-size:13px}
+main{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;padding:24px max(4vw,16px) 48px;max-width:1440px;margin:auto}
+aside{display:flex;flex-direction:column;gap:18px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px 14px 14px;margin:0;background:var(--panel)}
+legend{font-weight:600;font-size:14px;padding:0 6px}
+label{display:block;font-size:13px;color:var(--mute);margin-top:8px}
+input[type=text],select{width:100%;font:16px Inter,sans-serif;padding:9px 10px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+.checks label{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-size:15px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.checks input{width:18px;height:18px;accent-color:var(--wine2)}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.primary{background:var(--wine2);border-color:var(--wine2);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.door{border-top:1px dashed var(--line);padding-top:8px;margin-top:10px}
+.door .x{float:right;min-height:32px;padding:0 10px;font-size:13px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat{border-top:3px solid var(--line);padding-top:8px}
+.stat b{display:block;font:600 clamp(24px,3vw,34px)/1.1 Fraunces,Georgia,serif;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.big{border-color:var(--brass)}
+.delta{font:500 14px Inter,sans-serif;margin-left:6px}
+.styles{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.styles button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 12px;line-height:1.25}
+.styles button small{color:var(--mute);font-size:12px}
+.styles button[aria-pressed=true]{border-color:var(--wine2);box-shadow:inset 0 0 0 1px var(--wine2)}
+.plan{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;overflow:hidden}
+.plan svg,.elev svg{display:block;width:100%;height:auto}.plan svg{max-height:72vh;margin:auto}
+.err{border:1px solid var(--err);color:var(--err);border-radius:10px;padding:14px 16px;margin-bottom:16px;background:var(--panel)}
+section{margin-top:28px}section h2{font-size:24px;margin-bottom:10px}
+ul.issues{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+ul.issues li{padding:9px 12px;border-radius:8px;background:var(--panel);border-left:4px solid var(--line);font-size:15px}
+li.error{border-color:var(--err)!important}li.warning{border-color:var(--warn)!important}li.info{border-color:var(--ok)!important}
+ul.issues em{font-style:normal;font-weight:600;font-size:12px;letter-spacing:.02em;margin-right:6px}
+li.error em{color:var(--err)}li.warning em{color:var(--warn)}li.info em{color:var(--ok)}
+.gallery{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.elev{flex:0 0 min(560px,88%);scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;color:#1d1715}
+.elev h3{margin:4px 6px 6px;font:600 15px Inter,sans-serif}.elev p{margin:6px;color:#7a6c64;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;white-space:nowrap}
+pre{max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12px}
+#loading{padding:40px 0;color:var(--mute);font-size:17px}
+#loading b{display:block;font:600 28px Fraunces,Georgia,serif;color:var(--ink);margin-bottom:6px}
+.scroll{overflow-x:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{order:2}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.plan svg{animation:fade .25s ease}@keyframes fade{from{opacity:.4}}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cellar Design Studio</h1>
+  <p>Type in a room. The design engine lays out the racking, checks corners, doors and walkways, and counts bottles. Change anything and it redraws.</p>
+  <span class="tag">Demo: placeholder rack sizes and capacities, not Heritage products</span>
+</header>
+<main>
+<aside>
+  <div class="bar"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button>
+    <select id="preset" aria-label="Start from a preset" style="flex:1;width:auto"><option value="">Start from a preset…</option></select></div>
+  <fieldset><legend>Room (feet and inches)</legend>
+    <div class="row3"><div><label for="width">Width</label><input type="text" id="width"></div>
+      <div><label for="depth">Depth</label><input type="text" id="depth"></div>
+      <div><label for="height">Ceiling</label><input type="text" id="height"></div></div>
+    <p class="hint">Any format: 12', 10'-6", 126 1/2, 3.2m. Width runs along the back wall.</p>
+  </fieldset>
+  <fieldset><legend>Walls with racking</legend>
+    <div class="checks" id="walls"></div>
+    <label for="feature">Display feature on</label><select id="feature"></select>
+    <div class="row2"><div><label for="below">Under the display</label><select id="below"><option value="bulk">Bulk bins</option><option value="individual">Individual</option></select></div>
+      <div><label for="material">Finish</label><select id="material"><option value="walnut">Walnut</option><option value="white_oak">White oak</option><option value="mahogany">Mahogany</option><option value="black_metal">Black metal</option></select></div></div>
+  </fieldset>
+  <fieldset><legend>Doors</legend>
+    <div id="doors"></div>
+    <button id="addDoor" style="margin-top:10px;width:100%">Add a door</button>
+    <p class="hint">Offset is measured from the left end of the wall, standing inside the room facing it.</p>
+  </fieldset>
+  <fieldset><legend>Corners</legend>
+    <div class="row2" id="corners"></div>
+    <label for="leg">Curved corner size along each wall</label><input type="text" id="leg" placeholder="Needed if any corner is curved">
+  </fieldset>
+</aside>
+<div id="out"><div id="loading"><b>Loading the design engine…</b><span id="stage">Downloading Python runtime (about 10 MB, first visit only).</span></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
+<script>
+{
+const BUNDLE = "__BUNDLE__";
+const SIDES = ["back","left","right","front"], CORNERS = ["back_left","back_right","front_left","front_right"];
+const STYLE_NAMES = {max_capacity:"Most bottles",balanced:"Balanced",statement_feature:"Statement display",budget_conscious:"Fewer parts"};
+const PRESETS = {
+  "Walk-in, 12' x 10', all walls": {width:"12'",depth:"10'",height:"9'",walls:{back:1,left:1,right:1,front:1},doors:[{wall:"front",offset:"54",width:"36",swing:"in",hinge:""}],feature:"back",below:"bulk",material:"walnut",objective:"balanced",corners:{},leg:""},
+  "Glass front, 14' x 10'": {width:"14'",depth:"10'",height:"9'",walls:{back:1,left:1,right:1,front:0},doors:[{wall:"front",offset:"66",width:"36",swing:"in",hinge:"left"}],feature:"back",below:"bulk",material:"white_oak",objective:"statement_feature",corners:{back_left:"curved",back_right:"curved"},leg:"24"},
+  "Single feature wall, 10' run": {width:"10'",depth:"6'",height:"9'",walls:{back:1,left:0,right:0,front:0},doors:[],feature:"back",below:"bulk",material:"walnut",objective:"balanced",corners:{},leg:""},
+  "Narrow closet, 5' wide": {width:"5'",depth:"8'",height:"8'",walls:{back:1,left:1,right:1,front:0},doors:[{wall:"front",offset:"12",width:"30",swing:"in",hinge:""}],feature:"back",below:"individual",material:"mahogany",objective:"max_capacity",corners:{},leg:""}
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let state = JSON.parse(JSON.stringify(PRESETS["Walk-in, 12' x 10', all walls"]));
+let hist = [], fut = [], py = null, api = null, lastBottles = null, timer = null;
+
+for (const p in PRESETS) $("preset").insertAdjacentHTML("beforeend", `<option>${esc(p)}</option>`);
+$("walls").innerHTML = SIDES.map(s => `<label><input type="checkbox" data-wall="${s}"> ${s[0].toUpperCase()+s.slice(1)}</label>`).join("");
+$("feature").innerHTML = SIDES.map(s => `<option value="${s}">${s[0].toUpperCase()+s.slice(1)} wall</option>`).join("");
+$("corners").innerHTML = CORNERS.map(c => `<div><label for="c_${c}">${c.replace("_"," ")}</label><select id="c_${c}" data-corner="${c}"><option value="dead_space">Dead space</option><option value="curved">Curved rack</option></select></div>`).join("");
+
+function drawDoors(){
+  $("doors").innerHTML = state.doors.map((d,i) => `<div class="door" data-i="${i}"><button class="x" data-del="${i}">Remove</button><b style="font-size:14px">Door ${i+1}</b>
+    <div class="row2"><div><label>Wall</label><select data-k="wall">${SIDES.map(s=>`<option value="${s}" ${d.wall===s?"selected":""}>${s}</option>`).join("")}</select></div>
+    <div><label>Swing</label><select data-k="swing">${["in","out","slider"].map(s=>`<option value="${s}" ${d.swing===s?"selected":""}>${s==="in"?"Swings in":s==="out"?"Swings out":"Slider"}</option>`).join("")}</select></div>
+    <div><label>Offset</label><input type="text" data-k="offset" value="${esc(d.offset)}"></div>
+    <div><label>Width</label><input type="text" data-k="width" value="${esc(d.width)}"></div></div>
+    <label>Hinge side (facing the door from inside)</label><select data-k="hinge">${[["","Not sure"],["left","Left"],["right","Right"]].map(([v,t])=>`<option value="${v}" ${d.hinge===v?"selected":""}>${t}</option>`).join("")}</select></div>`).join("") || `<p class="hint">No doors.</p>`;
+}
+function fill(){
+  for (const k of ["width","depth","height","leg","feature","below","material"]) $(k).value = state[k] ?? "";
+  document.querySelectorAll("[data-wall]").forEach(e => e.checked = !!state.walls[e.dataset.wall]);
+  document.querySelectorAll("[data-corner]").forEach(e => e.value = state.corners[e.dataset.corner] || "dead_space");
+  drawDoors();
+}
+function read(){
+  const s = {...state, walls:{}, corners:{}};
+  for (const k of ["width","depth","height","leg","feature","below","material"]) s[k] = $(k).value;
+  document.querySelectorAll("[data-wall]").forEach(e => s.walls[e.dataset.wall] = e.checked ? 1 : 0);
+  document.querySelectorAll("[data-corner]").forEach(e => s.corners[e.dataset.corner] = e.value);
+  s.doors = [...document.querySelectorAll(".door")].map(el => { const d = {}; el.querySelectorAll("[data-k]").forEach(f => d[f.dataset.k] = f.value); return d; });
+  return s;
+}
+function commit(next){
+  if (JSON.stringify(next) === JSON.stringify(state)) return;
+  hist.push(state); fut = []; state = next; render();
+}
+function changed(){ clearTimeout(timer); timer = setTimeout(() => commit(read()), 300); }
+document.querySelector("aside").addEventListener("input", e => { if (e.target.id !== "preset") changed(); });
+document.querySelector("aside").addEventListener("change", e => { if (e.target.id !== "preset") changed(); });
+$("doors").addEventListener("click", e => { const i = e.target.dataset.del; if (i === undefined) return;
+  const s = read(); s.doors.splice(+i,1); commit(s); drawDoors(); });
+$("addDoor").addEventListener("click", () => { const s = read(); s.doors.push({wall:"front",offset:"12",width:"36",swing:"in",hinge:""}); commit(s); drawDoors(); });
+$("preset").addEventListener("change", e => { if (!PRESETS[e.target.value]) return; commit(JSON.parse(JSON.stringify(PRESETS[e.target.value]))); fill(); e.target.value = ""; });
+$("undo").addEventListener("click", () => { if (!hist.length) return; fut.push(state); state = hist.pop(); fill(); render(); });
+$("redo").addEventListener("click", () => { if (!fut.length) return; hist.push(state); state = fut.pop(); fill(); render(); });
+
+function render(){
+  $("undo").disabled = !hist.length; $("redo").disabled = !fut.length;
+  try { localStorage.setItem("hv-demo", JSON.stringify(state)); } catch (e) {}
+  if (!api) return;
+  const r = JSON.parse(api.run(JSON.stringify(state)));
+  const out = $("out");
+  if (!r.ok) { out.querySelector(".err")?.remove(); out.insertAdjacentHTML("afterbegin", `<div class="err"><b>Can't lay this out yet.</b><br>${esc(r.error)}</div>`); return; }
+  const n = s => r.issues.filter(i => i.sev === s).length;
+  const d = lastBottles === null ? 0 : r.bottles - lastBottles; lastBottles = r.bottles;
+  out.innerHTML = `
+  <div class="stats">
+    <div class="stat big"><b>${r.bottles.toLocaleString()}${d ? `<span class="delta" style="color:${d>0?"var(--ok)":"var(--err)"}">${d>0?"+":""}${d}</span>` : ""}</b><span>bottles (placeholder capacities)</span></div>
+    <div class="stat"><b style="font-size:clamp(16px,1.6vw,20px);white-space:normal;line-height:1.3">${esc(r.dims)}</b><span>room W x D x H</span></div>
+    <div class="stat"><b style="color:${n("error")?"var(--err)":"inherit"}">${n("error")}</b><span>problems to fix</span></div>
+    <div class="stat"><b>${n("warning")}</b><span>things to check</span></div>
+  </div>
+  <div class="styles" role="group" aria-label="Layout style">${Object.entries(r.styles).map(([k,v]) => `<button data-obj="${k}" aria-pressed="${state.objective===k}">${STYLE_NAMES[k]}<small>${v===null?"won't fit":v.toLocaleString()+" bottles"}</small></button>`).join("")}</div>
+  <div class="plan">${r.plan}</div>
+  <section><h2>What the engine flagged</h2><ul class="issues">${r.issues.map(i => `<li class="${i.sev}"><em>${i.sev==="error"?"Fix":i.sev==="warning"?"Check":"Note"}</em>${esc(i.msg)}</li>`).join("")}</ul></section>
+  <section><h2>Wall elevations</h2><div class="gallery">${r.elevations.map(e => `<div class="elev"><h3>${esc(e.title)} · ${esc(e.len)}${e.feature?" · display feature":""}</h3>${e.svg || `<p>Too short for any rack. Left open for a custom piece.</p>`}</div>`).join("")}</div></section>
+  <section><h2>Parts list</h2><div class="scroll"><table><thead><tr><th>Part</th><th>Description</th><th class="n">Qty</th><th class="n">Width</th><th class="n">Height</th><th class="n">Bottles</th></tr></thead>
+    <tbody>${r.schedule.map(s => `<tr><td>${esc(s.id)}</td><td>${esc(s.name)}</td><td class="n">${s.qty}</td><td class="n">${esc(s.w)}</td><td class="n">${esc(s.h)}</td><td class="n">${s.bottles||"–"}</td></tr>`).join("")}</tbody></table></div>
+    ${r.corner_units ? `<p class="hint">${r.corner_units} curved corner unit(s) not in the list: no Heritage part or capacity on file yet.</p>` : ""}</section>
+  <section><h2>SketchUp</h2><p class="hint">This is the build script the engine sends to SketchUp. Copy it, or ask Claude to build and save the model.</p>
+    <div class="bar" style="margin:8px 0"><button id="showCode">Show build script</button><button id="copyCode">Copy</button><span id="copied" class="hint"></span></div><pre id="code" hidden></pre></section>`;
+  out.querySelectorAll("[data-obj]").forEach(b => b.addEventListener("click", () => commit({...read(), objective:b.dataset.obj})));
+  $("showCode").addEventListener("click", () => { const c = $("code"); c.textContent = api.sketchup_code(JSON.stringify(state)); c.hidden = !c.hidden; });
+  $("copyCode").addEventListener("click", async () => { try { await navigator.clipboard.writeText(api.sketchup_code(JSON.stringify(state))); $("copied").textContent = "Copied"; } catch (e) { $("copied").textContent = "Copy blocked. Use Show and select the text."; } });
+}
+
+try { const saved = JSON.parse(localStorage.getItem("hv-demo")); if (saved && saved.walls) state = saved; } catch (e) {}
+fill();
+(async () => {
+  try {
+    py = await loadPyodide();
+    $("stage").textContent = "Starting the design engine…";
+    const files = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(BUNDLE), c => c.charCodeAt(0))));
+    py.FS.mkdirTree("/app/hvds");
+    for (const [p, src] of Object.entries(files)) py.FS.writeFile("/app/" + p, src);
+    py.runPython("import sys; sys.path.insert(0, '/app'); import api");
+    api = py.pyimport("api");
+    api.init(files["catalog.json"]);
+    render();
+  } catch (e) {
+    $("out").innerHTML = `<div class="err"><b>The design engine didn't start.</b><br>${esc(e.message || e)}</div>`;
+  }
+})();
+}
+</script>
+</body>
+</html>

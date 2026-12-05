@@ -185,7 +185,7 @@ def curved(b, corners, leg=24.0):
 def test_curved_corner_needs_a_size(cat):
     b = four_walls()
     b.corners["back_left"] = "curved"
-    with pytest.raises(LayoutError, match="leg length"):
+    with pytest.raises(LayoutError, match="curved corner size"):
         solve_room(cat, b)
     with pytest.raises(LayoutError, match="less than the rack depth"):
         solve_room(cat, curved(four_walls(), ["back_left"], leg=10))

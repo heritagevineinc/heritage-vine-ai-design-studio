@@ -276,8 +276,8 @@ def solve_room(cat: Catalog, b: RoomBrief) -> RoomDesign:
     if curved:
         leg = b.curved_corner_leg
         if leg is None:
-            raise LayoutError("Curved corner selected: give the corner unit's leg length along each wall "
-                              "(curved_corner_leg). No Heritage size is on file yet.")
+            raise LayoutError("A curved corner is selected: enter the curved corner size (how far the unit runs "
+                              "along each wall). No Heritage size is on file yet, so the engine won't guess.")
         if leg < dmax - EPS:
             raise LayoutError(f"Curved corner leg {fmt_in(leg)} is less than the rack depth {fmt_in(dmax)}")
         for c in curved:
