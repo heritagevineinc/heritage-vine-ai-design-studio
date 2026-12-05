@@ -10,3 +10,4 @@ library/
 customer_data/
 *.env
 .env*
+*.bundle
