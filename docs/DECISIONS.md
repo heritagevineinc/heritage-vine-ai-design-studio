@@ -21,7 +21,12 @@ with eval removed in code. MIT license.
 The LLM never computes positions. This removes a whole class of errors. It also makes undo and
 alternatives cheap: each one is a new revision, re-solved and re-rendered.
 
-## D-004 Execution backend: OPEN, needs owner decision
+## D-004 Execution backend: DECIDED 2026-12-05 by owner
+**Decision:** Trimble cloud connector for development with placeholder data. Proprietary library
+files and customer data wait for the desktop path. Enforced in code: `sketchup_codegen.generate()`
+refuses any component with a `source_file` on the cloud backend.
+
+Options considered:
 - **A. Trimble SketchUp cloud connector.** Works today and is verified. It loads native .skp
   files, needs no install, and runs on any device. Against it: geometry is sent to Trimble's
   cloud (a confidentiality review is needed before real library or customer files go there),
@@ -41,3 +46,6 @@ fully explained. Revisit CP-SAT for multi-wall rooms with shared corners (Phase 
 ## D-006 Center feature sized by proportion, not maximized
 The first scoring version always picked the widest display. A designer sizes it relative to the
 wall. Target shares (balanced 33%, statement 50%) are PLACEHOLDER rules pending designer input.
+
+## D-007 GitHub home: heritagevineinc/heritage-vine-ai-design-studio (private) (2026-12-05)
+Owner-confirmed organization. Repo must be created by an org member; Claude GitHub App needs access.

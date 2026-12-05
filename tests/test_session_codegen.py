@@ -55,3 +55,14 @@ def test_reports(cat):
     svg = elevation_svg(cat, r.design)
     assert svg.startswith("<svg") and "PLACEHOLDER" in svg and escape("10'-0\"") in svg
     assert "PH-DISP-36" in schedule_md(cat, r.design) or "PH-DISP-48" in schedule_md(cat, r.design)
+
+
+def test_cloud_backend_refuses_library_files(cat):
+    from hvds.sketchup_codegen import ConfidentialDataBlocked
+    s = DesignSession(cat); r = s.start(POC)
+    cid = r.design.placements[1].component_id
+    cat[cid].source_file = "library/heritage/some_rack.skp"
+    with pytest.raises(ConfidentialDataBlocked):
+        generate(cat, r.design)
+    with pytest.raises(NotImplementedError):
+        generate(cat, r.design, backend="desktop")

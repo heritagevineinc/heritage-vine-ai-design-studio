@@ -29,8 +29,29 @@ def _shade(rgb, d):
     return tuple(max(0, min(255, v + d)) for v in rgb)
 
 
-def generate(cat: Catalog, design, wall_name: str = "Wall_A") -> str:
-    """Emit sandbox code with the data as Python literals (the sandbox has no json/eval)."""
+BACKENDS = {"trimble_cloud", "desktop"}
+
+
+class ConfidentialDataBlocked(Exception):
+    """Raised when proprietary library geometry would be sent to a cloud backend."""
+
+
+def generate(cat: Catalog, design, wall_name: str = "Wall_A", backend: str = "trimble_cloud") -> str:
+    """Emit sandbox code with the data as Python literals (the sandbox has no json/eval).
+
+    Owner decision 2026-12-05 (DECISIONS.md D-004): proprietary library files stay off the cloud
+    backend until the desktop path exists. Any component with a `source_file` (a real library
+    .skp) is refused for `trimble_cloud`.
+    """
+    if backend not in BACKENDS:
+        raise ValueError(f"Unknown backend {backend!r}")
+    if backend == "desktop":
+        raise NotImplementedError("Desktop SketchUp bridge not built yet")
+    lib = sorted({p.component_id for p in design.placements if cat[p.component_id].source_file})
+    if lib:
+        raise ConfidentialDataBlocked(
+            f"{len(lib)} library component(s) {lib} cannot be sent to the cloud backend. "
+            "Use the desktop path (owner decision D-004).")
     b = design.brief
     base = FINISH_RGB.get(b.material)
     if base is None:

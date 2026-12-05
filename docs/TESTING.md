@@ -1,6 +1,6 @@
 # Testing
 
-Run: `.venv/bin/python -m pytest -q` (49 tests, all passing as of 2026-12-05).
+Run: `.venv/bin/python -m pytest -q` (50 tests, all passing as of 2026-12-05).
 
 ## Automated (deterministic)
 Unit parsing/formatting, catalog validation, exact wall fit across 8 widths, no stretching,
