@@ -3,7 +3,7 @@
 ## Development engine (any machine with Python 3.11+)
 ```bash
 git clone <private repo> && cd heritage-vine-ai-design-studio
-python3 -m venv .venv && .venv/bin/pip install pytest
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
 ```
 Tested on Ubuntu 24.04, Python 3.13 (cloud dev container). **Not yet tested on the Mac.**

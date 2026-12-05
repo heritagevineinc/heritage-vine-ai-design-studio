@@ -15,7 +15,7 @@ original is never lost.
 
 ## Quick start (developers)
 ```bash
-python3 -m venv .venv && .venv/bin/pip install pytest
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
 .venv/bin/python poc_wall.py
 ```
