@@ -26,7 +26,7 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
       - name: Proof-of-concept run
-        run: python poc_wall.py
+        run: python poc_wall.py && python poc_room.py
 
   guard:
     runs-on: ubuntu-latest

@@ -144,3 +144,114 @@ result = {"placed": len(placed), "definitions": len(cdefs), "loaded_from_library
           "assembly_size_in": [round(bb.max_point[k] - bb.min_point[k], 4) for k in range(3)],
           "assembly_min": [round(bb.min_point[k], 4) for k in range(3)]}
 '''
+
+
+# ------------------------------------------------------------------ rooms
+
+def generate_room(cat: Catalog, room_design, room_name: str = "Room_A", backend: str = "trimble_cloud") -> str:
+    """Emit sandbox code for a whole room.
+
+    Every wall sits at a 90 degree step, so each part is emitted as an axis-aligned box already in
+    room coordinates (computed and tested in room.py). The cloud preview therefore needs no
+    rotated transforms. The desktop bridge will place rotated component instances instead.
+    Same D-004 rule: library geometry is refused for the cloud backend.
+    """
+    from .room import SIDES, room_boxes
+
+    if backend not in BACKENDS:
+        raise ValueError(f"Unknown backend {backend!r}")
+    if backend == "desktop":
+        raise NotImplementedError("Desktop SketchUp bridge not built yet")
+    lib = sorted({p.component_id for p in room_design.placements if cat[p.component_id].source_file})
+    if lib:
+        raise ConfidentialDataBlocked(
+            f"{len(lib)} library component(s) {lib} cannot be sent to the cloud backend. "
+            "Use the desktop path (owner decision D-004).")
+    b = room_design.brief
+    base = FINISH_RGB.get(b.material)
+    if base is None:
+        raise ValueError(f"No preview colour for material {b.material!r}")
+    mats = {role: _shade(base, d) for role, d in ROLE_SHADE.items()}
+    boxes = [(r["wall"], r["name"], r["role"], *(round(r[k], 6) for k in ("x", "y", "z", "dx", "dy", "dz")))
+             for r in room_boxes(room_design)]
+    doors = [(side, d.offset, d.width, d.height) for side in SIDES for d in b.walls[side].doors]
+    lines = [
+        f"ROOM = {room_name!r}",
+        f"RW, RD, RH, T = {b.width!r}, {b.depth!r}, {b.height!r}, {WALL_DEPTH_BEHIND!r}",
+        f"MATS = {mats!r}",
+        f"FINISH = {b.material!r}",
+        f"LED_RGB = {(255, 236, 180)!r}",
+        f"DOORS = {doors!r}",
+        f"BOXES = {boxes!r}",
+        _ROOM_BODY,
+    ]
+    return "\n".join(lines)
+
+
+_ROOM_BODY = r'''
+clear_model()
+set_display_units('in')
+mat = {}
+for role in MATS:
+    r, g, b_ = MATS[role]
+    mat[role] = get_or_create_material(f"HV_{FINISH}_{role}", r, g, b_)
+mat["lighting"] = get_or_create_material("HV_LED_Provision", LED_RGB[0], LED_RGB[1], LED_RGB[2])
+wall_mat = get_or_create_material("Room_Wall_Paint", 236, 233, 226)
+floor_mat = get_or_create_material("Room_Floor", 120, 110, 100)
+
+layers = {}
+def tag(name):
+    if name not in layers:
+        lyr = Layer(); lyr.set_name(name); model.add_layers([lyr]); layers[name] = lyr
+    return layers[name]
+
+# Context (not product): floor slab and walls, with door openings left open.
+ctx = []
+ctx.append(place_box("Room_Floor", -T, -T, -1, RW + 2 * T, RD + 2 * T, 1, material=floor_mat))
+# wall: (side, start xy, along-axis, length, thickness offset)
+def wall_segments(side, length):
+    cuts = sorted([(o, w, h) for (s, o, w, h) in DOORS if s == side])
+    segs, cur = [], 0.0
+    for (o, w, h) in cuts:
+        if o > cur:
+            segs.append((cur, o - cur, 0.0, RH))
+        segs.append((o, w, h, RH - h))     # header above the opening
+        cur = o + w
+    if length > cur:
+        segs.append((cur, length - cur, 0.0, RH))
+    return segs
+for side in ["back", "left", "right", "front"]:
+    L = RW if side in ("back", "front") else RD
+    for (s0, ln, z0, hz) in wall_segments(side, L):
+        if hz <= 0:
+            continue
+        # local s runs left to right facing the wall from inside
+        if side == "back":
+            g = place_box(f"Wall_{side}", s0, RD, z0, ln, T, hz, material=wall_mat)
+        elif side == "front":
+            g = place_box(f"Wall_{side}", RW - s0 - ln, -T, z0, ln, T, hz, material=wall_mat)
+        elif side == "left":
+            g = place_box(f"Wall_{side}", -T, s0, z0, T, ln, hz, material=wall_mat)
+        else:
+            g = place_box(f"Wall_{side}", RW, RD - s0 - ln, z0, T, ln, hz, material=wall_mat)
+        ctx.append(g)
+for g in ctx:
+    g.set_layer(tag("HV Context"))
+
+groups = {}
+placed = 0
+for (wall, name, role, x, y, z, dx, dy, dz) in BOXES:
+    if wall not in groups:
+        grp = Group(); model.get_entities().add_group(grp); grp.set_name(f"{ROOM}_{wall}_Racking")
+        groups[wall] = grp
+    g = place_box(name, x, y, z, dx, dy, dz, material=mat.get(role), parent_entities=groups[wall].get_entities())
+    g.set_material(mat.get(role))
+    g.set_layer(tag("HV Lighting" if role == "lighting" else f"HV {role}"))
+    placed += 1
+
+for nm in ["Plan", "Entry View", "Perspective"]:
+    if model.get_scene_with_name(nm) is None:
+        sc = Scene(); sc.set_name(nm); model.add_scenes([sc])
+
+result = {"placed": placed, "walls_racked": sorted(groups.keys()), "context_parts": len(ctx)}
+'''

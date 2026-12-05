@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .catalog import Catalog
 from .layout import LayoutError, WallBrief, WallDesign, alternatives, center_width, solve
+from .room import RoomBrief, room_alternatives, solve_room
 from .validate import capacity
 
 
@@ -47,6 +48,8 @@ class DesignSession:
 
     def widen_center(self, label: str = "Increase display section width") -> tuple[Revision, dict]:
         """Relative edit: next wider center feature that still fits the wall."""
+        if isinstance(self.current.brief, RoomBrief):
+            raise LayoutError("widen_center is for single walls; edit min_center_width on the room")
         cur = center_width(self.current.design)
         try:
             return self.edit(label, min_center_width=cur + 0.01)
@@ -54,8 +57,13 @@ class DesignSession:
             raise LayoutError(f"Center is {cur:g} in; no wider display fits this wall with current "
                               f"components ({e})") from e
 
-    def _commit(self, label: str, brief: WallBrief) -> Revision:
-        design = solve(self.catalog, brief)[0]
+    def _solve(self, brief):
+        if isinstance(brief, RoomBrief):
+            return solve_room(self.catalog, brief)
+        return solve(self.catalog, brief)[0]
+
+    def _commit(self, label: str, brief) -> Revision:
+        design = self._solve(brief)
         rev = Revision(label, brief, design)
         del self.revisions[self.pointer + 1:]   # editing after undo discards the redo branch
         self.revisions.append(rev)
@@ -75,7 +83,12 @@ class DesignSession:
         return self.current
 
     def generate_alternatives(self) -> list[WallDesign]:
-        alts = alternatives(self.catalog, self.current.brief, exclude=self.current.design)
+        if isinstance(self.current.brief, RoomBrief):
+            cur = {(p.bay, p.component_id, round(p.x, 3), round(p.z, 3)) for p in self.current.design.placements}
+            alts = [d for d in room_alternatives(self.catalog, self.current.brief)
+                    if {(p.bay, p.component_id, round(p.x, 3), round(p.z, 3)) for p in d.placements} != cur]
+        else:
+            alts = alternatives(self.catalog, self.current.brief, exclude=self.current.design)
         for d in alts:
             self.saved_alternatives[f"{self.current.label} / {d.brief.objective}"] = d
         return alts
@@ -84,8 +97,8 @@ class DesignSession:
         ca, cb = capacity(self.catalog, a.design), capacity(self.catalog, b.design)
         changed = {k: (getattr(a.brief, k), getattr(b.brief, k)) for k in asdict(a.brief)
                    if getattr(a.brief, k) != getattr(b.brief, k)}
-        pa = {(p.component_id, round(p.x, 3), round(p.z, 3)) for p in a.design.placements}
-        pb = {(p.component_id, round(p.x, 3), round(p.z, 3)) for p in b.design.placements}
+        pa = {(p.bay.split(":")[0] if ":" in p.bay else "", p.component_id, round(p.x, 3), round(p.z, 3)) for p in a.design.placements}
+        pb = {(p.bay.split(":")[0] if ":" in p.bay else "", p.component_id, round(p.x, 3), round(p.z, 3)) for p in b.design.placements}
         return {"brief_changes": changed,
                 "capacity": {"before": ca["total"], "after": cb["total"], "delta": cb["total"] - ca["total"]},
                 "placements_added": len(pb - pa), "placements_removed": len(pa - pb),
@@ -94,7 +107,8 @@ class DesignSession:
 
     def save(self, path: str | Path) -> None:
         data = {"pointer": self.pointer,
-                "revisions": [{"label": r.label, "brief": asdict(r.brief)} for r in self.revisions]}
+                "revisions": [{"label": r.label, "kind": "room" if isinstance(r.brief, RoomBrief) else "wall",
+                               "brief": asdict(r.brief)} for r in self.revisions]}
         Path(path).write_text(json.dumps(data, indent=2))
 
     @classmethod
@@ -103,7 +117,10 @@ class DesignSession:
         data = json.loads(Path(path).read_text())
         s = cls(catalog)
         for r in data["revisions"]:
-            brief = WallBrief(**r["brief"])
-            s.revisions.append(Revision(r["label"], brief, solve(catalog, brief)[0]))
+            kind = r.get("kind", "wall")
+            if kind not in ("wall", "room"):
+                raise ValueError(f"Unknown revision kind {kind!r}")
+            brief = RoomBrief(**r["brief"]) if kind == "room" else WallBrief(**r["brief"])
+            s.revisions.append(Revision(r["label"], brief, s._solve(brief)))
         s.pointer = data["pointer"]
         return s

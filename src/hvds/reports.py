@@ -108,3 +108,51 @@ def open_questions(cat: Catalog, design) -> list[str]:
         "Rack depth and wall anchoring method for a 108\" tall wall.",
     ]
     return q
+
+
+def plan_svg(cat: Catalog, room_design, title: str = "Floor Plan") -> str:
+    """Top-down plan of a room: walls, door openings and swings, rack footprints, aisle."""
+    from .room import SIDES, door_swing_rect, room_boxes
+
+    b = room_design.brief
+    s, m, T = 5.0, 80, 5.0
+    Wpx, Hpx = b.width * s + 2 * m, b.depth * s + 2 * m + 50
+    X = lambda x: m + x * s            # noqa: E731
+    Y = lambda y: m + (b.depth - y) * s  # back wall at the top of the sheet  # noqa: E731
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{Wpx:.0f}" height="{Hpx:.0f}" '
+         f'viewBox="0 0 {Wpx:.0f} {Hpx:.0f}" font-family="Helvetica,Arial,sans-serif">',
+         '<rect width="100%" height="100%" fill="white"/>',
+         f'<rect x="{X(-T)}" y="{Y(b.depth + T)}" width="{(b.width + 2*T)*s}" height="{(b.depth + 2*T)*s}" fill="#777"/>',
+         f'<rect x="{X(0)}" y="{Y(b.depth)}" width="{b.width*s}" height="{b.depth*s}" fill="#f4f1ea"/>']
+    # door openings: punch the wall, draw swing area
+    for side in SIDES:
+        for d in b.walls[side].doors:
+            if side == "back":
+                r = (d.offset, b.depth, d.width, T)
+            elif side == "front":
+                r = (b.width - d.offset - d.width, -T, d.width, T)
+            elif side == "left":
+                r = (-T, d.offset, T, d.width)
+            else:
+                r = (b.width, b.depth - d.offset - d.width, T, d.width)
+            o.append(f'<rect x="{X(r[0]):.1f}" y="{Y(r[1] + r[3]):.1f}" width="{r[2]*s:.1f}" height="{r[3]*s:.1f}" fill="white"/>')
+            if d.swing == "in":
+                x0, x1, y0, y1 = door_swing_rect(room_design, side, d)
+                o.append(f'<rect x="{X(x0):.1f}" y="{Y(y1):.1f}" width="{(x1-x0)*s:.1f}" height="{(y1-y0)*s:.1f}" '
+                         'fill="none" stroke="#c0392b" stroke-dasharray="5 4"/>')
+    for r in room_boxes(room_design):
+        if r["role"] in ("lighting", "top_trim", "toe_kick"):
+            continue
+        o.append(f'<rect x="{X(r["x"]):.2f}" y="{Y(r["y"] + r["dy"]):.2f}" width="{r["dx"]*s:.2f}" '
+                 f'height="{r["dy"]*s:.2f}" fill="{_FILL.get(r["role"], "#ccc")}" stroke="#3b2e22" stroke-width="0.8"/>')
+    # overall dimensions
+    o.append(f'<text x="{X(b.width/2)}" y="{Y(b.depth + T) - 12}" font-size="14" text-anchor="middle">'
+             f'{escape(fmt_in(b.width))} (back wall)</text>')
+    o.append(f'<text x="{X(-T) - 12}" y="{Y(b.depth/2)}" font-size="14" text-anchor="middle" '
+             f'transform="rotate(-90 {X(-T) - 12} {Y(b.depth/2)})">{escape(fmt_in(b.depth))}</text>')
+    tot = capacity(cat, room_design)["total"]
+    o.append(f'<text x="{m}" y="{Hpx - 38}" font-size="15" font-weight="bold">{escape(title)} - {tot} bottles</text>')
+    o.append(f'<text x="{m}" y="{Hpx - 18}" font-size="12" fill="#b03a2e">PRELIMINARY - NOT FOR MANUFACTURING. '
+             'PLACEHOLDER COMPONENT DATA AND CORNER/DOOR RULES.</text>')
+    o.append('</svg>')
+    return "\n".join(o)

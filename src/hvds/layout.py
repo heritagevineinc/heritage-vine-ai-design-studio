@@ -169,6 +169,8 @@ def solve(cat: Catalog, brief: WallBrief, top_k: int = 1) -> list[WallDesign]:
         if side < filler.min_width - EPS:
             continue
         for combo, rem in _side_combos(list(col_by_w), side, filler.min_width, filler.max_width):
+            if not center and not combo:
+                continue   # fillers and trim alone are not a design
             side_cap = sum(col_by_w[x].total_bottles for x in combo)
             cap = 2 * side_cap
             n_parts = 2 * len(combo) + 2

@@ -24,8 +24,14 @@ generated code sandbox safety, unknown material rejected, report content.
 | 10 Change materials | ✅ per-instance |
 | 11 Camera views | ✅ perspective + orthographic front scene |
 | 12 Screenshots/export views | ⚠️ only the thumbnail returned on save. Elevations come from our SVG renderer instead |
-| 13 Save native .skp | ✅ (quota: 30 saves/plan, 3 used) |
+| 13 Save native .skp | ✅ (quota: 30 saves/plan, 4 used) |
 | 14 Undo safely | ⚠️ no undo in cloud engine. Solved by design-state revisions (tested) |
+
+## Room build verified live (2026-12-05)
+`poc_room.py` R0 (12'-0" x 10'-0" x 9'-0", door centered on the front wall, racking on four walls):
+51 parts placed, one group per wall, door opening cut with header. Every group's bounding box in
+SketchUp matched the engine's room coordinates exactly. Saved as HV_POC_ROOM_R0_walnut_12x10_PLACEHOLDER.skp.
+The cloud preview uses boxes in room coordinates, not rotated component instances (see generate_room).
 
 ## Not yet tested
 Mac desktop SketchUp; real Heritage components; dynamic components; nested definitions;

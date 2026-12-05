@@ -7,7 +7,7 @@ AI-assisted wine cellar design for Heritage Vine Inc. An LLM interprets intent; 
 Python engine computes every dimension; SketchUp is the renderer of record.
 
 ## Non-negotiables
-- The LLM never computes geometry. All placements come from `src/hvds/layout.py`.
+- The LLM never computes geometry. All placements come from `src/hvds/layout.py` / `room.py`.
 - Never stretch a non-filler component. Only `role: filler` parts resize, within min/max.
 - Never invent Heritage specs, capacities, prices or rules. Unknown = flag it (see DESIGN_RULES.md).
 - Data in `catalog/placeholder_catalog.json` is NOT Heritage data. Anything built from it is labelled PLACEHOLDER.
@@ -19,10 +19,11 @@ Python engine computes every dimension; SketchUp is the renderer of record.
 
 ## Commands
 - Tests: `.venv/bin/python -m pytest -q`
-- POC run: `.venv/bin/python poc_wall.py` (writes out/poc/)
+- POC runs: `.venv/bin/python poc_wall.py` (out/poc/), `.venv/bin/python poc_room.py` (out/poc_room/)
 
 ## Layout
-src/hvds/  units, catalog, layout (solver), validate, session (revisions/undo), sketchup_codegen, reports
+src/hvds/  units, catalog, layout (wall solver), room (multi-wall), validate, session (revisions/undo),
+           sketchup_codegen, reports
 catalog/   component catalogs (placeholder only for now)
 docs/      ARCHITECTURE, ROADMAP, INSTALLATION, COMPONENT_LIBRARY_SCHEMA, DESIGN_RULES, SECURITY,
            TESTING, DECISIONS, USER_GUIDE, THIRD_PARTY_LICENSES

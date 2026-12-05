@@ -5,7 +5,7 @@
 | 1 | Claude ↔ SketchUp connectivity, basic natural-language modeling | **Mostly done (cloud). Mac desktop path not yet tested** |
 | 2 | Ingest a sample of the real component library and catalog it | Blocked: waits for desktop bridge (D-004) |
 | 3 | Automatic racking wall with real components | Engine done with placeholders, waiting on Phase 2 |
-| 4 | Complete rectangular rooms (multi-wall, corners, openings) | Not started |
+| 4 | Complete rectangular rooms (multi-wall, corners, openings) | **Engine done with placeholder corner/door/aisle rules (0.2.0).** Corner units, angled walls, soffits not yet |
 | 5 | Design intelligence (approved past projects, style profiles, feedback) | Not started |
 | 6 | Non-CAD user interface | Not started (deliberately) |
 | 7 | Estimating and rendering | Not started |

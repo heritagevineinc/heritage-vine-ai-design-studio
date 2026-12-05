@@ -17,7 +17,8 @@ original is never lost.
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
-.venv/bin/python poc_wall.py
+.venv/bin/python poc_wall.py   # single wall -> out/poc/
+.venv/bin/python poc_room.py   # full room   -> out/poc_room/
 ```
 Docs: [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Decisions](docs/DECISIONS.md) ·
 [Security](docs/SECURITY.md) · [Testing](docs/TESTING.md) · [User guide](docs/USER_GUIDE.md)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 - 2026-12-05 (Phase 4: rectangular rooms)
+- `room.py`: rooms with up to four racked walls, door openings that split runs, corner ownership,
+  feature wall, per-run solving, room alternatives.
+- Room checks in plan coordinates: corner collisions, parts outside the room, inward door swing
+  blocked by racking, minimum aisle between facing racks, unusable short runs.
+- Sessions accept room briefs: edits, undo/redo, impact, alternatives, save/load (revision `kind`).
+- `generate_room()` for the cloud SketchUp backend (floor, walls with openings, one group per wall);
+  same refusal of proprietary library files (D-004).
+- Plan-view SVG with door swing zones. `poc_room.py` added to CI.
+- Fix: the wall solver no longer returns a "design" made of only fillers on very short walls.
+- All corner, door and aisle values are [PLACEHOLDER] (DESIGN_RULES.md).
+
 ## 0.1.0 - 2026-12-05 (Phase 1 proof of concept)
 - Unit parser: feet/inches/fractions/metric to inches; ft-in formatter.
 - Component catalog with per-field provenance (verified/inferred/placeholder/unknown) and approval status.

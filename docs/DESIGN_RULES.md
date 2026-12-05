@@ -19,5 +19,18 @@ change only with designer/admin approval.
 | Unused height > 1" | Warning, designer decides | Engine behavior |
 | Non-filler stretching | Never | Confirmed by brief (section 12) |
 
+## Room rules (Phase 4)
+
+| Rule | Current value | Status |
+|---|---|---|
+| Corner ownership | Back and front walls run corner to corner; side walls stop short by the rack depth (butt joint) | [PLACEHOLDER] |
+| Corner treatment | No corner units modeled; every racked corner flagged `CORNER_PLACEHOLDER` | [PLACEHOLDER] |
+| Racking setback at door openings | 2" each side of the opening | [PLACEHOLDER] |
+| Inward door swing zone | Door width x door width in front of the opening must be clear of racking (`DOOR_SWING` error) | [PLACEHOLDER] |
+| Minimum clear floor between facing racks | 36" (warning below 36", error below 24") | [PLACEHOLDER] |
+| Feature wall | One center display on the feature wall's longest run; other runs plain storage | [PLACEHOLDER] |
+| Feature that won't fit | Falls back to plain storage with `FEATURE_DROPPED` warning | Engine behavior |
+| Run too short for any storage part | Left open, `UNUSABLE_RUN` warning, needs custom design | Engine behavior |
+
 ## Unresolved (need Heritage input)
 See `out/poc/open_questions.md`, generated per design.

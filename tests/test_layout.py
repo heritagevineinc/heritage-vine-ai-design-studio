@@ -86,3 +86,9 @@ def test_alternatives_exclude_current(cat):
     base = solve(cat, POC)[0]
     alts = alternatives(cat, POC, n=3, exclude=base)
     assert len(alts) == 3 and _key(base) not in {_key(a) for a in alts}
+
+
+def test_wall_too_short_for_storage_is_rejected(cat):
+    for w in (8, 10, 12):
+        with pytest.raises(LayoutError):
+            solve(cat, WallBrief(wall_width=w, wall_height=108, center_feature="none"))
