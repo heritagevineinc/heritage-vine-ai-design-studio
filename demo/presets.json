@@ -1,0 +1,101 @@
+{
+ "Walk-in, 12' x 10', all walls": {
+  "width": "12'",
+  "depth": "10'",
+  "height": "9'",
+  "walls": {
+   "back": 1,
+   "left": 1,
+   "right": 1,
+   "front": 1
+  },
+  "doors": [
+   {
+    "wall": "front",
+    "offset": "54",
+    "width": "36",
+    "swing": "in",
+    "hinge": ""
+   }
+  ],
+  "feature": "back",
+  "below": "bulk",
+  "material": "walnut",
+  "objective": "balanced",
+  "corners": {},
+  "leg": ""
+ },
+ "Glass front, 14' x 10'": {
+  "width": "14'",
+  "depth": "10'",
+  "height": "9'",
+  "walls": {
+   "back": 1,
+   "left": 1,
+   "right": 1,
+   "front": 0
+  },
+  "doors": [
+   {
+    "wall": "front",
+    "offset": "66",
+    "width": "36",
+    "swing": "in",
+    "hinge": "left"
+   }
+  ],
+  "feature": "back",
+  "below": "bulk",
+  "material": "white_oak",
+  "objective": "statement_feature",
+  "corners": {
+   "back_left": "curved",
+   "back_right": "curved"
+  },
+  "leg": "24"
+ },
+ "Single feature wall, 10' run": {
+  "width": "10'",
+  "depth": "6'",
+  "height": "9'",
+  "walls": {
+   "back": 1,
+   "left": 0,
+   "right": 0,
+   "front": 0
+  },
+  "doors": [],
+  "feature": "back",
+  "below": "bulk",
+  "material": "walnut",
+  "objective": "balanced",
+  "corners": {},
+  "leg": ""
+ },
+ "Narrow closet, 5' wide": {
+  "width": "5'",
+  "depth": "8'",
+  "height": "8'",
+  "walls": {
+   "back": 1,
+   "left": 1,
+   "right": 1,
+   "front": 0
+  },
+  "doors": [
+   {
+    "wall": "front",
+    "offset": "12",
+    "width": "30",
+    "swing": "in",
+    "hinge": ""
+   }
+  ],
+  "feature": "back",
+  "below": "individual",
+  "material": "mahogany",
+  "objective": "max_capacity",
+  "corners": {},
+  "leg": ""
+ }
+}

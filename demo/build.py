@@ -21,11 +21,26 @@ def build(out: pathlib.Path) -> pathlib.Path:
     files["api.py"] = (ROOT / "demo" / "api.py").read_text()
     files["catalog.json"] = CATALOG.read_text()
     blob = base64.b64encode(json.dumps(files).encode()).decode()
-    html = (ROOT / "demo" / "template.html").read_text().replace("__BUNDLE__", blob)
+    presets = json.loads((ROOT / "demo" / "presets.json").read_text())
+    # Pre-compute each preset with the same engine so the page shows a design before Python loads.
+    sys.path.insert(0, str(ROOT / "demo"))
+    import api
+    api.init(files["catalog.json"])
+    baked = {}
+    for k, form in presets.items():
+        r = json.loads(api.run(json.dumps(form)))
+        if not r["ok"]:
+            sys.exit(f"Preset {k!r} does not solve: {r['error']}")
+        r["code"] = api.sketchup_code(json.dumps(form))
+        baked[k] = r
+    safe = lambda o: json.dumps(o).replace("</", "<\\/")   # keep "</script>" out of the inline script
+    html = ((ROOT / "demo" / "template.html").read_text().replace("__BUNDLE__", blob)
+            .replace("__PRESETS__", safe(presets)).replace("__BAKED__", safe(baked)))
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.html").write_text(html)
     return out / "index.html"
 
 
 if __name__ == "__main__":
-    print(build(ROOT / "out" / "demo"))
+    out = ROOT / "out" / "demo"
+    print(build(out))

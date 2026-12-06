@@ -10,8 +10,8 @@ from dataclasses import replace
 from hvds.catalog import Catalog
 from hvds.layout import OBJECTIVES, LayoutError
 from hvds.reports import elevation_svg, plan_svg
-from hvds.room import Door, RoomBrief, WallSpec, solve_room
-from hvds.sketchup_codegen import generate_room
+from hvds.room import SIDES, Door, RoomBrief, WallSpec, room_boxes, solve_room
+from hvds.sketchup_codegen import FINISH_RGB, ROLE_SHADE, WALL_DEPTH_BEHIND, _shade, generate_room
 from hvds.units import UnitError, fmt_in, parse_length
 from hvds.validate import capacity
 
@@ -48,6 +48,20 @@ def _schedule(d) -> list:
     return out
 
 
+def _scene(b, d) -> dict:
+    """Boxes in room coordinates for the 3D view. Same numbers the SketchUp build uses."""
+    base = FINISH_RGB[b.material]
+    col = {r: _shade(base, v) for r, v in ROLE_SHADE.items()}
+    col["lighting"], col["corner"] = (255, 236, 180), _shade(base, 25)
+    boxes = [{"role": r["role"], "wall": r["wall"], "x": r["x"], "y": r["y"], "z": r["z"], "dx": r["dx"], "dy": r["dy"], "dz": r["dz"],
+              "c": col.get(r["role"], (180, 180, 180))} for r in room_boxes(d)]
+    boxes += [{"role": "corner", "wall": c["corner"], "x": c["x"], "y": c["y"], "z": 0, "dx": c["dx"], "dy": c["dy"], "dz": c["dz"],
+               "c": col["corner"]} for c in d.corner_units]
+    doors = [{"wall": s, "offset": x.offset, "width": x.width, "height": x.height}
+             for s in SIDES for x in b.walls[s].doors]
+    return {"W": b.width, "D": b.depth, "H": b.height, "T": WALL_DEPTH_BEHIND, "boxes": boxes, "doors": doors}
+
+
 def run(form_json: str) -> str:
     f = json.loads(form_json)
     try:
@@ -77,6 +91,7 @@ def run(form_json: str) -> str:
         "styles": styles,
         "schedule": _schedule(d),
         "corner_units": len(d.corner_units),
+        "scene": _scene(b, d),
     })
 
 

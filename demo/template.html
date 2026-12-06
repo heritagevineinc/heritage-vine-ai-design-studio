@@ -51,6 +51,10 @@ button:disabled{opacity:.45;cursor:default}
 .styles button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 12px;line-height:1.25}
 .styles button small{color:var(--mute);font-size:12px}
 .styles button[aria-pressed=true]{border-color:var(--wine2);box-shadow:inset 0 0 0 1px var(--wine2)}
+.v3d{position:relative;height:clamp(320px,58vh,640px);border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#efe9e2;margin-bottom:14px}
+.v3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none}
+.v3d .cap{position:absolute;left:12px;bottom:10px;font-size:13px;color:#4a3f39;background:#ffffffcc;border-radius:6px;padding:3px 8px;pointer-events:none}
+.v3d .ghost{position:absolute;right:10px;top:10px;min-height:36px;font-size:13px;background:#ffffffe6;color:#1d1715}
 .plan{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;overflow:hidden}
 .plan svg,.elev svg{display:block;width:100%;height:auto}.plan svg{max-height:72vh;margin:auto}
 .err{border:1px solid var(--err);color:var(--err);border-radius:10px;padding:14px 16px;margin-bottom:16px;background:var(--panel)}
@@ -108,18 +112,16 @@ pre{max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(
 </aside>
 <div id="out"><div id="loading"><b>Loading the design engine…</b><span id="stage">Downloading Python runtime (about 10 MB, first visit only).</span></div></div>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
 <script>
 {
 const BUNDLE = "__BUNDLE__";
 const SIDES = ["back","left","right","front"], CORNERS = ["back_left","back_right","front_left","front_right"];
 const STYLE_NAMES = {max_capacity:"Most bottles",balanced:"Balanced",statement_feature:"Statement display",budget_conscious:"Fewer parts"};
-const PRESETS = {
-  "Walk-in, 12' x 10', all walls": {width:"12'",depth:"10'",height:"9'",walls:{back:1,left:1,right:1,front:1},doors:[{wall:"front",offset:"54",width:"36",swing:"in",hinge:""}],feature:"back",below:"bulk",material:"walnut",objective:"balanced",corners:{},leg:""},
-  "Glass front, 14' x 10'": {width:"14'",depth:"10'",height:"9'",walls:{back:1,left:1,right:1,front:0},doors:[{wall:"front",offset:"66",width:"36",swing:"in",hinge:"left"}],feature:"back",below:"bulk",material:"white_oak",objective:"statement_feature",corners:{back_left:"curved",back_right:"curved"},leg:"24"},
-  "Single feature wall, 10' run": {width:"10'",depth:"6'",height:"9'",walls:{back:1,left:0,right:0,front:0},doors:[],feature:"back",below:"bulk",material:"walnut",objective:"balanced",corners:{},leg:""},
-  "Narrow closet, 5' wide": {width:"5'",depth:"8'",height:"8'",walls:{back:1,left:1,right:1,front:0},doors:[{wall:"front",offset:"12",width:"30",swing:"in",hinge:""}],feature:"back",below:"individual",material:"mahogany",objective:"max_capacity",corners:{},leg:""}
-};
+const PRESETS = __PRESETS__;
+const BAKED = __BAKED__;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let state = JSON.parse(JSON.stringify(PRESETS["Walk-in, 12' x 10', all walls"]));
@@ -166,11 +168,81 @@ $("preset").addEventListener("change", e => { if (!PRESETS[e.target.value]) retu
 $("undo").addEventListener("click", () => { if (!hist.length) return; fut.push(state); state = hist.pop(); fill(); render(); });
 $("redo").addEventListener("click", () => { if (!fut.length) return; hist.push(state); state = fut.pop(); fill(); render(); });
 
+let R3 = null, ghost = true;
+function wallBoxes(sc){
+  const out = [], {W, D, H, T} = sc;
+  for (const side of ["back","left","right"]) {
+    const L = side === "back" ? W : D, cuts = sc.doors.filter(d => d.wall === side).sort((a,b) => a.offset - b.offset);
+    const segs = []; let cur = 0;
+    for (const d of cuts) { if (d.offset > cur) segs.push([cur, d.offset - cur, 0, H]); segs.push([d.offset, d.width, d.height, H - d.height]); cur = d.offset + d.width; }
+    if (L > cur) segs.push([cur, L - cur, 0, H]);
+    for (const [s0, ln, z0, hz] of segs) {
+      if (hz <= 0) continue;
+      const b = side === "back" ? {x:s0,y:D,dx:ln,dy:T} : side === "left" ? {x:-T,y:s0,dx:T,dy:ln} : {x:W,y:D-s0-ln,dx:T,dy:ln};
+      out.push({...b, z:z0, dz:hz});
+    }
+  }
+  return out;
+}
+function view3d(sc){
+  if (!window.THREE) return null;
+  if (!R3) {
+    const wrap = document.createElement("div"); wrap.className = "v3d";
+    const renderer = new THREE.WebGLRenderer({antialias:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true;
+    wrap.appendChild(renderer.domElement);
+    wrap.insertAdjacentHTML("beforeend", `<span class="cap">Drag to turn, scroll or pinch to zoom</span><button class="ghost">Show entry wall racks</button>`);
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0xefe9e2);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xa89888, 0.6), new THREE.AmbientLight(0xffffff, 0.18));
+    const sun = new THREE.DirectionalLight(0xfff4e6, 0.55); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, {left:-400,right:400,top:400,bottom:-400,far:2000}); scene.add(sun, sun.target);
+    const cam = new THREE.PerspectiveCamera(42, 1, 1, 6000);
+    const ctl = THREE.OrbitControls ? new THREE.OrbitControls(cam, renderer.domElement) : null;
+    if (ctl) { ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.49; }
+    R3 = {wrap, renderer, scene, cam, ctl, sun, group:null, key:"", sc:null};
+    new ResizeObserver(() => { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }).observe(wrap);
+    wrap.querySelector(".ghost").addEventListener("click", e => { ghost = !ghost; e.target.textContent = ghost ? "Show entry wall racks" : "Hide entry wall racks"; build3d(R3.sc); });
+    const loop = () => { requestAnimationFrame(loop); ctl && ctl.update(); renderer.render(scene, cam); }; loop();
+  }
+  build3d(sc);
+  return R3.wrap;
+}
+function build3d(sc){
+  const {scene, cam, ctl, sun} = R3; R3.sc = sc;
+  if (R3.group) { scene.remove(R3.group); R3.group.traverse(o => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); }); }
+  const g = new THREE.Group(); R3.group = g; scene.add(g);
+  const box = (b, color, opts = {}) => {
+    const {edges, ...mat} = opts;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(b.dx, b.dz, b.dy), new THREE.MeshStandardMaterial({color, roughness:0.75, metalness:0, ...mat}));
+    m.position.set(b.x + b.dx/2, b.z + b.dz/2, -(b.y + b.dy/2)); m.castShadow = !opts.transparent; m.receiveShadow = true; g.add(m);
+    if (edges !== false && !opts.transparent) {
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({color:0x2a1e16, transparent:true, opacity:0.35}));
+      e.position.copy(m.position); g.add(e);
+    }
+  };
+  const {W, D, H, T} = sc;
+  box({x:-T, y:-T, z:-1, dx:W + 2*T, dy:D + 2*T, dz:1}, 0x8c7b6b, {edges:false, roughness:0.9});
+  for (const w of wallBoxes(sc)) box(w, 0xece7df, {edges:false, roughness:0.95});
+  for (const b of sc.boxes) {
+    if (b.wall === "front" && ghost) continue;       // hidden so you can see into the room
+    const c = new THREE.Color(`rgb(${b.c[0]},${b.c[1]},${b.c[2]})`);
+    if (b.role === "lighting") { box(b, c, {emissive:c, emissiveIntensity:0.9, edges:false}); continue; }
+    box(b, c);
+  }
+  sun.position.set(W * 0.3, H * 2.2, D * 0.6); sun.target.position.set(W/2, 0, -D/2);
+  const key = [W, D, H].join();
+  if (key !== R3.key) {
+    R3.key = key; const span = Math.max(W, D);
+    cam.position.set(W * 0.5 + span * 0.2, H * 1.45, span * 1.25);
+    const t = new THREE.Vector3(W/2, H * 0.35, -D/2); cam.lookAt(t); if (ctl) { ctl.target.copy(t); ctl.update(); }
+  }
+}
+const keyOf = s => Object.keys(PRESETS).find(k => JSON.stringify(PRESETS[k]) === JSON.stringify(s));
 function render(){
   $("undo").disabled = !hist.length; $("redo").disabled = !fut.length;
   try { localStorage.setItem("hv-demo", JSON.stringify(state)); } catch (e) {}
-  if (!api) return;
-  const r = JSON.parse(api.run(JSON.stringify(state)));
+  const r = api ? JSON.parse(api.run(JSON.stringify(state))) : BAKED[keyOf(state)];
+  if (!r) { const h = $("eng"); if (h) h.textContent = "Your change will show as soon as the design engine finishes loading (first visit can take 20 to 40 seconds)."; return; }
   const out = $("out");
   if (!r.ok) { out.querySelector(".err")?.remove(); out.insertAdjacentHTML("afterbegin", `<div class="err"><b>Can't lay this out yet.</b><br>${esc(r.error)}</div>`); return; }
   const n = s => r.issues.filter(i => i.sev === s).length;
@@ -183,6 +255,7 @@ function render(){
     <div class="stat"><b>${n("warning")}</b><span>things to check</span></div>
   </div>
   <div class="styles" role="group" aria-label="Layout style">${Object.entries(r.styles).map(([k,v]) => `<button data-obj="${k}" aria-pressed="${state.objective===k}">${STYLE_NAMES[k]}<small>${v===null?"won't fit":v.toLocaleString()+" bottles"}</small></button>`).join("")}</div>
+  <div id="v3slot"></div>
   <div class="plan">${r.plan}</div>
   <section><h2>What the engine flagged</h2><ul class="issues">${r.issues.map(i => `<li class="${i.sev}"><em>${i.sev==="error"?"Fix":i.sev==="warning"?"Check":"Note"}</em>${esc(i.msg)}</li>`).join("")}</ul></section>
   <section><h2>Wall elevations</h2><div class="gallery">${r.elevations.map(e => `<div class="elev"><h3>${esc(e.title)} · ${esc(e.len)}${e.feature?" · display feature":""}</h3>${e.svg || `<p>Too short for any rack. Left open for a custom piece.</p>`}</div>`).join("")}</div></section>
@@ -191,17 +264,20 @@ function render(){
     ${r.corner_units ? `<p class="hint">${r.corner_units} curved corner unit(s) not in the list: no Heritage part or capacity on file yet.</p>` : ""}</section>
   <section><h2>SketchUp</h2><p class="hint">This is the build script the engine sends to SketchUp. Copy it, or ask Claude to build and save the model.</p>
     <div class="bar" style="margin:8px 0"><button id="showCode">Show build script</button><button id="copyCode">Copy</button><span id="copied" class="hint"></span></div><pre id="code" hidden></pre></section>`;
+  const v = view3d(r.scene); if (v) $("v3slot").replaceWith(v);
+  if (!api) out.insertAdjacentHTML("afterbegin", `<p class="hint" id="eng">Showing a saved preset. Live editing starts when the design engine finishes loading.</p>`);
+  const code = () => api ? api.sketchup_code(JSON.stringify(state)) : r.code;
   out.querySelectorAll("[data-obj]").forEach(b => b.addEventListener("click", () => commit({...read(), objective:b.dataset.obj})));
-  $("showCode").addEventListener("click", () => { const c = $("code"); c.textContent = api.sketchup_code(JSON.stringify(state)); c.hidden = !c.hidden; });
-  $("copyCode").addEventListener("click", async () => { try { await navigator.clipboard.writeText(api.sketchup_code(JSON.stringify(state))); $("copied").textContent = "Copied"; } catch (e) { $("copied").textContent = "Copy blocked. Use Show and select the text."; } });
+  $("showCode").addEventListener("click", () => { const c = $("code"); c.textContent = code(); c.hidden = !c.hidden; });
+  $("copyCode").addEventListener("click", async () => { try { await navigator.clipboard.writeText(code()); $("copied").textContent = "Copied"; } catch (e) { $("copied").textContent = "Copy blocked. Use Show and select the text."; } });
 }
 
 try { const saved = JSON.parse(localStorage.getItem("hv-demo")); if (saved && saved.walls) state = saved; } catch (e) {}
-fill();
+fill(); render();
 (async () => {
   try {
     py = await loadPyodide();
-    $("stage").textContent = "Starting the design engine…";
+    if ($("stage")) $("stage").textContent = "Starting the design engine…";
     const files = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(BUNDLE), c => c.charCodeAt(0))));
     py.FS.mkdirTree("/app/hvds");
     for (const [p, src] of Object.entries(files)) py.FS.writeFile("/app/" + p, src);
@@ -210,7 +286,8 @@ fill();
     api.init(files["catalog.json"]);
     render();
   } catch (e) {
-    $("out").innerHTML = `<div class="err"><b>The design engine didn't start.</b><br>${esc(e.message || e)}</div>`;
+    const msg = `<div class="err"><b>The live design engine didn't start in this browser.</b> The presets still work. Details: ${esc(e.message || e)}</div>`;
+    if ($("loading")) $("out").innerHTML = msg; else $("out").insertAdjacentHTML("afterbegin", msg);
   }
 })();
 }
